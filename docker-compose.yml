@@ -1,0 +1,78 @@
+# Realtime Emote Analytics — docker-compose
+#
+# Networks:
+#   - emote-net : internal network used by every service
+#
+# Exposed to host:
+#   - frontend  : 8080  -> 80    (Nginx serving the SPA + reverse proxy)
+#   - rabbitmq  : 15672 -> 15672 (Management UI: guest/guest)
+#
+# All other inter-service communication happens INSIDE the Docker network:
+#   - server-a  : 3000  (WebSocket, only reachable via Nginx /ws/)
+#   - server-b  : 4000  (REST,      only reachable via Nginx /api/)
+#   - rabbitmq  : 5672  (AMQP, internal only)
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: emote-rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "15672:15672" # management UI
+    networks: [emote-net]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  server-a:
+    build: ./server-a
+    container_name: emote-server-a
+    environment:
+      - RABBIT_URL=amqp://rabbitmq:5672
+      - PORT=3000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [emote-net]
+    restart: unless-stopped
+
+  server-b:
+    build: ./server-b
+    container_name: emote-server-b
+    environment:
+      - RABBIT_URL=amqp://rabbitmq:5672
+      - PORT=4000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [emote-net]
+    restart: unless-stopped
+
+  generator:
+    build: ./generator
+    container_name: emote-generator
+    environment:
+      - RABBIT_URL=amqp://rabbitmq:5672
+      - TICK_MS=1000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [emote-net]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: emote-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - server-a
+      - server-b
+    networks: [emote-net]
+    restart: unless-stopped
+
+networks:
+  emote-net:
+    driver: bridge
