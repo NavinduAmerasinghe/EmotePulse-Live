@@ -1,18 +1,9 @@
-# COMP.CS.510 Advanced Web Development – Back End
-# Group Project – Spring 2026
-
-# NPW - EmotePulse Live
+# EmotePulse Live
 **Feel the Moment - See It Live**
 
 <img src="frontend/src/assets/logo.png" alt="Emote Pulse Logo" width="150"/>
 
 A modern, container-based realtime analytics pipeline that ingests randomly generated emote events, detects "significant moments" (single emote dominates a minute), and pushes them to a live Vue 3 dashboard via WebSockets. Built with Node.js microservices, RabbitMQ for async messaging, Docker for containerization, and a Vue 3 + Chart.js frontend.
-
-## Group Members
-
-- Navindu Dulnath Amerasinghe
-- Parami Dahanakamudiyanselage
-- Wethmi Chandrasena
 
 ## Project Overview
 
